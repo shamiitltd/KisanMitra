@@ -1,7 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from config import settings
-from routers import farms, marketplace, scans, community, fintech
+from app.core.config import settings
+from app.core.database import engine, Base
+from app.api.v1.router import api_router
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -9,7 +10,7 @@ app = FastAPI(
     description="Backend API for KisanMitra - Smart Agriculture Platform"
 )
 
-# Enable CORS for Flutter web / mobile clients
+# CORS configuration for Web and Mobile clients
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -18,12 +19,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include Routers
-app.include_router(farms.router)
-app.include_router(marketplace.router)
-app.include_router(scans.router)
-app.include_router(community.router)
-app.include_router(fintech.router)
+@app.on_event("startup")
+async def startup_event():
+    # Automatically create missing DB tables on startup
+    try:
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+    except Exception as e:
+        print(f"[Warning] Database table creation failed or DB offline: {e}")
+
+# Include v1 Router
+app.include_router(api_router)
 
 @app.get("/")
 async def root():
@@ -39,4 +45,4 @@ async def health_check():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("main:app", host="0.0.0.0", port=8005, reload=True)

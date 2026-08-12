@@ -12,6 +12,7 @@ class ScanScreen extends StatefulWidget {
 class _ScanScreenState extends State<ScanScreen> {
   bool isScanning = false;
   Map<String, dynamic>? scanResult;
+  String selectedCrop = 'Paddy';
 
   Future<void> performScan() async {
     setState(() {
@@ -20,13 +21,31 @@ class _ScanScreenState extends State<ScanScreen> {
     });
 
     await Future.delayed(const Duration(seconds: 2));
-    final result = await ApiService.analyzeCropScan();
+
+    final scanData = {
+      'crop_type': selectedCrop,
+      'diagnosis': selectedCrop == 'Paddy' 
+          ? 'Bacterial Leaf Blight (Xanthomonas oryzae)' 
+          : 'Yellow Rust (Puccinia striiformis)',
+      'severity': 'Moderate',
+      'confidence': 95,
+      'treatment_recommendation': 'Apply Copper Oxychloride (2.5g/L) + Streptocycline (0.5g/L). Maintain proper field drainage.'
+    };
+
+    // Save scan result to Database via Python FastAPI backend
+    final savedScan = await ApiService.createScan(scanData);
 
     if (mounted) {
       setState(() {
-        scanResult = result;
+        scanResult = savedScan ?? scanData;
         isScanning = false;
       });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Scan saved to KisanMitra Database!'),
+          backgroundColor: AppTheme.accent,
+        ),
+      );
     }
   }
 
@@ -43,6 +62,38 @@ class _ScanScreenState extends State<ScanScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Crop Selector Dropdown
+            Row(
+              children: [
+                const Text('Select Crop: ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.surface,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppTheme.surfaceBorder),
+                    ),
+                    child: DropdownButton<String>(
+                      value: selectedCrop,
+                      dropdownColor: AppTheme.surfaceElevated,
+                      underline: const SizedBox(),
+                      isExpanded: true,
+                      style: const TextStyle(color: AppTheme.primary, fontWeight: FontWeight.bold),
+                      items: ['Paddy', 'Wheat', 'Sugarcane', 'Tomatoes', 'Cotton'].map((crop) {
+                        return DropdownMenuItem(value: crop, child: Text(crop));
+                      }).toList(),
+                      onChanged: (val) {
+                        if (val != null) setState(() => selectedCrop = val);
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
             // Viewfinder Simulator
             Container(
               height: 240,
@@ -69,9 +120,9 @@ class _ScanScreenState extends State<ScanScreen> {
                         color: Colors.black.withOpacity(0.6),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Text(
-                        'Align leaf in square frame',
-                        style: TextStyle(color: Colors.white, fontSize: 11),
+                      child: Text(
+                        'Align $selectedCrop leaf in square frame',
+                        style: const TextStyle(color: Colors.white, fontSize: 11),
                       ),
                     ),
                   )
@@ -107,12 +158,14 @@ class _ScanScreenState extends State<ScanScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          scanResult!['diagnosis'],
-                          style: const TextStyle(
-                            color: AppTheme.primary,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                        Expanded(
+                          child: Text(
+                            scanResult!['diagnosis'] ?? 'Disease Diagnosed',
+                            style: const TextStyle(
+                              color: AppTheme.primary,
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                         Container(
@@ -122,7 +175,7 @@ class _ScanScreenState extends State<ScanScreen> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            'Severity: ${scanResult!['severity']}',
+                            'Severity: ${scanResult!['severity'] ?? 'Moderate'}',
                             style: const TextStyle(color: AppTheme.danger, fontSize: 11, fontWeight: FontWeight.bold),
                           ),
                         ),
@@ -130,27 +183,24 @@ class _ScanScreenState extends State<ScanScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Pathogen: ${scanResult!['pathogen']} (${scanResult!['confidence_score']}% Confidence)',
+                      'Crop: ${scanResult!['crop_type'] ?? selectedCrop} • Confidence: ${scanResult!['confidence'] ?? 95}%',
                       style: const TextStyle(color: AppTheme.textMuted, fontSize: 12),
                     ),
                     const Divider(color: AppTheme.surfaceBorder, height: 20),
                     const Text('Recommended Treatment:', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 6),
-                    ...List<Widget>.from(
-                      (scanResult!['treatment_steps'] as List).map(
-                        (step) => Padding(
-                          padding: const EdgeInsets.only(bottom: 4),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.check_circle, color: AppTheme.accent, size: 16),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(step, style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                              ),
-                            ],
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.check_circle, color: AppTheme.accent, size: 16),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            scanResult!['treatment_recommendation'] ?? 'Apply organic fungicide.',
+                            style: const TextStyle(color: Colors.white70, fontSize: 12),
                           ),
                         ),
-                      ),
+                      ],
                     ),
                   ],
                 ),

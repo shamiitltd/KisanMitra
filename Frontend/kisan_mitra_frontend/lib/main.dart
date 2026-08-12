@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'router/app_router.dart';
-import 'utils/theme.dart';
+import 'package:kisan_mitra_frontend/core/router/app_router.dart';
+import 'package:kisan_mitra_frontend/core/theme/theme.dart';
 
 void main() {
   runApp(

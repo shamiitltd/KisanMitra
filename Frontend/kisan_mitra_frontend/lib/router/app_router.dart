@@ -8,6 +8,16 @@ import '../screens/scan_screen.dart';
 import '../screens/community_screen.dart';
 import '../screens/fintech_screen.dart';
 import '../screens/settings_screen.dart';
+import '../screens/calendar_screen.dart';
+import '../screens/soil_screen.dart';
+import '../screens/cult_screen.dart';
+import '../screens/farm_detail_screen.dart';
+import '../screens/product_detail_screen.dart';
+import '../screens/sell_screen.dart';
+import '../screens/insta_upload_screen.dart';
+import '../screens/calculator_screen.dart';
+import '../screens/library_screen.dart';
+import '../screens/ai_screen.dart';
 import '../widgets/custom_bottom_nav.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -79,6 +89,53 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),
       ),
+      GoRoute(
+        path: '/calendar',
+        builder: (context, state) => const CalendarScreen(),
+      ),
+      GoRoute(
+        path: '/soil',
+        builder: (context, state) => const SoilScreen(),
+      ),
+      GoRoute(
+        path: '/cult',
+        builder: (context, state) => const CultScreen(),
+      ),
+      GoRoute(
+        path: '/farm-detail',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          return FarmDetailScreen(farmData: extra);
+        },
+      ),
+      GoRoute(
+        path: '/product-detail',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          return ProductDetailScreen(productData: extra);
+        },
+      ),
+      GoRoute(
+        path: '/sell',
+        builder: (context, state) => const SellScreen(),
+      ),
+      GoRoute(
+        path: '/insta-upload',
+        builder: (context, state) => const InstaUploadScreen(),
+      ),
+      GoRoute(
+        path: '/calculator',
+        builder: (context, state) => const CalculatorScreen(),
+      ),
+      GoRoute(
+        path: '/library',
+        builder: (context, state) => const LibraryScreen(),
+      ),
+      GoRoute(
+        path: '/ai',
+        builder: (context, state) => const AiScreen(),
+      ),
     ],
   );
 });
+
